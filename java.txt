@@ -1,0 +1,473 @@
+(() => {
+  'use strict';
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+
+  const THEMES = {
+    solar: { name: 'Solar Ateş', c1: [255, 77, 45], c2: [255, 159, 67], c3: [139, 92, 246] },
+    cyber: { name: 'Cyber Mor-Mavi', c1: [56, 189, 248], c2: [168, 85, 247], c3: [236, 72, 153] },
+    emerald: { name: 'Neon Zümrüt', c1: [16, 185, 129], c2: [34, 211, 238], c3: [163, 230, 53] }
+  };
+  let activeTheme = THEMES.solar;
+
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    requestAnimationFrame(() => toastEl.classList.add('is-visible'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('is-visible');
+      setTimeout(() => { toastEl.hidden = true; }, 280);
+    }, 2600);
+  }
+
+  document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.setTheme;
+      if (!THEMES[key]) return;
+      document.documentElement.setAttribute('data-theme', key);
+      activeTheme = THEMES[key];
+      document.querySelectorAll('[data-set-theme]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      showToast(`Tema aktif: ${activeTheme.name} ✦`);
+    });
+  });
+
+  const preloader = document.getElementById('preloader');
+  const preloaderCounter = document.getElementById('preloaderCounter');
+  const preloaderBar = document.getElementById('preloaderBar');
+
+  function animateHeroCounters() {
+    document.querySelectorAll('.counter').forEach((el) => {
+      const target = Number(el.dataset.target || 0);
+      const prefix = el.dataset.prefix || '';
+      const suffix = el.dataset.suffix || '';
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.min(1, (now - start) / 1200);
+        el.textContent = `${prefix}${Math.round(target * (1 - Math.pow(1 - t, 3)))}${suffix}`;
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function finishPreloader() {
+    if (preloader) preloader.classList.add('is-done');
+    document.body.classList.remove('is-loading');
+    document.body.classList.add('page-ready');
+    animateHeroCounters();
+  }
+
+  if (preloader && !prefersReducedMotion) {
+    document.body.classList.add('is-loading');
+    const start = performance.now();
+    function stepLoader(now) {
+      const p = Math.min(1, (now - start) / 850);
+      const pct = Math.round((1 - Math.pow(1 - p, 2.4)) * 100);
+      if (preloaderCounter) preloaderCounter.textContent = String(pct).padStart(2, '0');
+      if (preloaderBar) preloaderBar.style.width = `${pct}%`;
+      if (p < 1) requestAnimationFrame(stepLoader);
+      else setTimeout(finishPreloader, 120);
+    }
+    requestAnimationFrame(stepLoader);
+  } else {
+    finishPreloader();
+  }
+
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+  let bgW = window.innerWidth;
+  let bgH = window.innerHeight;
+  const pointer = { x: -9999, y: -9999, active: false };
+  const shockwaves = [];
+  const sparks = [];
+  const particles = [];
+
+  function spawnShockwave(x, y, maxR = 240) { shockwaves.push({ x, y, r: 8, maxR, alpha: 0.75 }); }
+  function spawnSparkBurst(x, y, count = 42) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+      const speed = 2.4 + Math.random() * 5.6;
+      const palette = [activeTheme.c1, activeTheme.c2, activeTheme.c3][i % 3];
+      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 1.2, life: 1, decay: 0.014 + Math.random() * 0.015, size: 2 + Math.random() * 2.8, color: palette });
+    }
+  }
+
+  if (bgCanvas && bgCtx && !prefersReducedMotion) {
+    function resizeBg() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      bgW = window.innerWidth; bgH = window.innerHeight;
+      bgCanvas.width = Math.floor(bgW * dpr); bgCanvas.height = Math.floor(bgH * dpr);
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const targetCount = bgW < 768 ? 36 : 68;
+      while (particles.length < targetCount) particles.push({ x: Math.random() * bgW, y: Math.random() * bgH, vx: (Math.random() - 0.5) * 0.48, vy: (Math.random() - 0.5) * 0.48, r: 1.2 + Math.random() * 2.1, tint: Math.random() });
+      if (particles.length > targetCount) particles.length = targetCount;
+    }
+    resizeBg();
+    window.addEventListener('resize', resizeBg);
+    window.addEventListener('mousemove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true; }, { passive: true });
+    window.addEventListener('mouseleave', () => { pointer.active = false; });
+    window.addEventListener('click', (e) => {
+      if (e.target.closest('input, textarea')) return;
+      spawnShockwave(e.clientX, e.clientY, 210);
+      for (const p of particles) {
+        const dx = p.x - e.clientX, dy = p.y - e.clientY, dist = Math.hypot(dx, dy);
+        if (dist > 1 && dist < 210) { const force = (1 - dist / 210) * 4.5; p.vx += (dx / dist) * force; p.vy += (dy / dist) * force; }
+      }
+    });
+
+    function renderBg() {
+      bgCtx.clearRect(0, 0, bgW, bgH);
+      const [r1, g1, b1] = activeTheme.c1, [r2, g2, b2] = activeTheme.c2;
+      if (pointer.active) {
+        const grad = bgCtx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 260);
+        grad.addColorStop(0, `rgba(${r1}, ${g1}, ${b1}, 0.11)`);
+        grad.addColorStop(0.5, `rgba(${r2}, ${g2}, ${b2}, 0.04)`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(pointer.x - 260, pointer.y - 260, 520, 520);
+      }
+      const linkDist = bgW < 768 ? 105 : 138;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (pointer.active) {
+          const dx = pointer.x - p.x, dy = pointer.y - p.y, d = Math.hypot(dx, dy);
+          if (d < 170 && d > 12) { p.vx += (dx / d) * 0.028; p.vy += (dy / d) * 0.028; }
+        }
+        p.vx *= 0.985; p.vy *= 0.985;
+        if (Math.abs(p.vx) < 0.12) p.vx += (Math.random() - 0.5) * 0.04;
+        if (Math.abs(p.vy) < 0.12) p.vy += (Math.random() - 0.5) * 0.04;
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -10) p.x = bgW + 10; if (p.x > bgW + 10) p.x = -10;
+        if (p.y < -10) p.y = bgH + 10; if (p.y > bgH + 10) p.y = -10;
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j], dist = Math.hypot(p.x - q.x, p.y - q.y);
+          if (dist < linkDist) {
+            bgCtx.strokeStyle = `rgba(${r1}, ${g1}, ${b1}, ${((1 - dist / linkDist) * 0.22).toFixed(3)})`;
+            bgCtx.lineWidth = 0.8; bgCtx.beginPath(); bgCtx.moveTo(p.x, p.y); bgCtx.lineTo(q.x, q.y); bgCtx.stroke();
+          }
+        }
+        const pr = p.tint > 0.5 ? r1 : r2, pg = p.tint > 0.5 ? g1 : g2, pb = p.tint > 0.5 ? b1 : b2;
+        bgCtx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, 0.72)`;
+        bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); bgCtx.fill();
+      }
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * 0.1 + 2.2; sw.alpha *= 0.92;
+        if (sw.alpha < 0.02 || sw.r >= sw.maxR) { shockwaves.splice(i, 1); continue; }
+        bgCtx.strokeStyle = `rgba(${r2}, ${g2}, ${b2}, ${sw.alpha.toFixed(3)})`; bgCtx.lineWidth = 1.6;
+        bgCtx.beginPath(); bgCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); bgCtx.stroke();
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i]; sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.09; sp.vx *= 0.985; sp.life -= sp.decay;
+        if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+        const [sr, sg, sb] = sp.color;
+        bgCtx.fillStyle = `rgba(${sr}, ${sg}, ${sb}, ${sp.life.toFixed(3)})`;
+        bgCtx.beginPath(); bgCtx.arc(sp.x, sp.y, sp.size * sp.life, 0, Math.PI * 2); bgCtx.fill();
+      }
+      requestAnimationFrame(renderBg);
+    }
+    requestAnimationFrame(renderBg);
+  }
+
+  const hero3dCanvas = document.getElementById('hero3dCanvas');
+  const heroStage = document.getElementById('heroStage');
+  const hudCoords = document.getElementById('hudCoords');
+  const morphButtons = document.querySelectorAll('.morph-btn');
+
+  if (hero3dCanvas) {
+    const ctx = hero3dCanvas.getContext('2d');
+    const POINT_COUNT = 220;
+    const shapes = ['sphere', 'torus', 'helix', 'wave'];
+    let currentShapeIndex = 0;
+
+    function generateShape(type, count) {
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        if (type === 'sphere') {
+          const phi = Math.acos(1 - 2 * (i + 0.5) / count), theta = Math.PI * (1 + Math.sqrt(5)) * i, r = 1.05;
+          pts.push({ x: r * Math.sin(phi) * Math.cos(theta), y: r * Math.cos(phi), z: r * Math.sin(phi) * Math.sin(theta) });
+        } else if (type === 'torus') {
+          const rings = 18, segs = Math.ceil(count / rings), u = ((i % segs) / segs) * Math.PI * 2, v = (Math.floor(i / segs) / rings) * Math.PI * 2;
+          pts.push({ x: (0.84 + 0.36 * Math.cos(v)) * Math.cos(u), y: 0.36 * Math.sin(v) * 1.15, z: (0.84 + 0.36 * Math.cos(v)) * Math.sin(u) });
+        } else if (type === 'helix') {
+          const strand = i % 2 === 0 ? 0 : Math.PI, angle = t * Math.PI * 6.5 + strand, radius = 0.62 + (i % 5 === 0 ? -0.22 : 0);
+          pts.push({ x: Math.cos(angle) * radius, y: (t - 0.5) * 2.15, z: Math.sin(angle) * radius });
+        } else {
+          const cols = 15, rows = Math.ceil(count / cols), nx = ((i % cols) / (cols - 1) - 0.5) * 2.1, nz = (Math.floor(i / cols) / Math.max(1, rows - 1) - 0.5) * 2.1;
+          pts.push({ x: nx, y: Math.sin(Math.hypot(nx, nz) * 3.8) * 0.45 + Math.cos(nx * 2.2) * 0.18, z: nz });
+        }
+      }
+      return pts;
+    }
+
+    const shapeBank = { sphere: generateShape('sphere', POINT_COUNT), torus: generateShape('torus', POINT_COUNT), helix: generateShape('helix', POINT_COUNT), wave: generateShape('wave', POINT_COUNT) };
+    const livePoints = shapeBank.sphere.map((p) => ({ ...p }));
+    let targetPoints = shapeBank.sphere, rotX = 0.35, rotY = 0, targetVelX = 0.0025, targetVelY = 0.0065, pulseScale = 1, stageW = 460, stageH = 480;
+
+    function resize3D() {
+      const rect = hero3dCanvas.parentElement.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      stageW = rect.width || 460; stageH = rect.height || 480;
+      hero3dCanvas.width = Math.floor(stageW * dpr); hero3dCanvas.height = Math.floor(stageH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize3D();
+    window.addEventListener('resize', resize3D);
+
+    function set3DShape(name) {
+      if (!shapeBank[name]) return;
+      targetPoints = shapeBank[name]; currentShapeIndex = shapes.indexOf(name); pulseScale = 1.18;
+      morphButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.shape === name));
+    }
+    morphButtons.forEach((btn) => btn.addEventListener('click', (e) => { e.stopPropagation(); set3DShape(btn.dataset.shape); }));
+    if (heroStage) {
+      heroStage.addEventListener('mousemove', (e) => {
+        const rect = hero3dCanvas.getBoundingClientRect(), nx = (e.clientX - rect.left) / rect.width - 0.5, ny = (e.clientY - rect.top) / rect.height - 0.5;
+        targetVelY = 0.005 + nx * 0.032; targetVelX = 0.002 - ny * 0.028;
+        if (hudCoords) hudCoords.textContent = `X: ${nx.toFixed(2)} · Y: ${ny.toFixed(2)}`;
+      });
+      heroStage.addEventListener('mouseleave', () => { targetVelX = 0.0025; targetVelY = 0.0065; });
+      hero3dCanvas.addEventListener('click', () => set3DShape(shapes[(currentShapeIndex + 1) % shapes.length]));
+    }
+
+    let time3d = 0;
+    function render3D() {
+      time3d += 0.018;
+      ctx.clearRect(0, 0, stageW, stageH);
+      const cx = stageW * 0.5, cy = stageH * 0.5, baseScale = Math.min(stageW, stageH) * 0.34;
+      pulseScale += (1 - pulseScale) * 0.08;
+      const [r1, g1, b1] = activeTheme.c1, [r2, g2, b2] = activeTheme.c2, [r3, g3, b3] = activeTheme.c3;
+      const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseScale * 1.45);
+      halo.addColorStop(0, `rgba(${r1}, ${g1}, ${b1}, 0.24)`); halo.addColorStop(0.55, `rgba(${r3}, ${g3}, ${b3}, 0.09)`); halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, baseScale * 1.45, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(time3d * 0.12);
+      ctx.strokeStyle = `rgba(${r2}, ${g2}, ${b2}, 0.16)`; ctx.lineWidth = 1; ctx.setLineDash([5, 8]);
+      ctx.beginPath(); ctx.ellipse(0, 0, baseScale * 1.28, baseScale * 0.52, 0.35, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      rotX += targetVelX; rotY += targetVelY;
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX), cosY = Math.cos(rotY), sinY = Math.sin(rotY), projected = new Array(POINT_COUNT);
+      for (let i = 0; i < POINT_COUNT; i++) {
+        const lp = livePoints[i], tp = targetPoints[i];
+        lp.x += (tp.x - lp.x) * 0.075; lp.y += (tp.y - lp.y) * 0.075; lp.z += (tp.z - lp.z) * 0.075;
+        const breath = (1 + Math.sin(time3d * 1.4 + i * 0.08) * 0.035) * pulseScale;
+        const x1 = lp.x * breath * cosY - lp.z * breath * sinY, z1 = lp.x * breath * sinY + lp.z * breath * cosY;
+        const y2 = lp.y * breath * cosX - z1 * sinX, z2 = lp.y * breath * sinX + z1 * cosX, depth = 3.2 / (4.6 + z2);
+        projected[i] = { sx: cx + x1 * baseScale * depth * 1.32, sy: cy + y2 * baseScale * depth * 1.32, z: z2, depth, idx: i };
+      }
+      const maxEdgeDist = baseScale * 0.35; ctx.lineWidth = 0.85;
+      for (let i = 0; i < POINT_COUNT; i++) {
+        const a = projected[i];
+        for (let j = i + 1; j < POINT_COUNT; j++) {
+          const b = projected[j], dx = a.sx - b.sx, dy = a.sy - b.sy;
+          if (Math.abs(dx) > maxEdgeDist || Math.abs(dy) > maxEdgeDist) continue;
+          const dist = Math.hypot(dx, dy);
+          if (dist < maxEdgeDist && Math.abs(a.z - b.z) < 0.72) {
+            ctx.strokeStyle = `rgba(${r1}, ${g1}, ${b1}, ${((1 - dist / maxEdgeDist) * ((a.depth + b.depth) * 0.5) * 0.34).toFixed(3)})`;
+            ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+          }
+        }
+      }
+      projected.sort((a, b) => b.z - a.z);
+      for (let i = 0; i < POINT_COUNT; i++) {
+        const p = projected[i], ratio = (p.idx % 3) / 2;
+        const cr = Math.round(r1 + (r2 - r1) * ratio), cg = Math.round(g1 + (g2 - g1) * ratio), cb = Math.round(b1 + (b2 - b1) * ratio);
+        const size = Math.max(1.2, p.depth * 3.8), alpha = Math.min(1, Math.max(0.18, p.depth * 1.05));
+        ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha.toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, size, 0, Math.PI * 2); ctx.fill();
+        if (p.depth > 0.78 && p.idx % 7 === 0) { ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`; ctx.beginPath(); ctx.arc(p.sx, p.sy, size * 0.45, 0, Math.PI * 2); ctx.fill(); }
+      }
+      if (!prefersReducedMotion) requestAnimationFrame(render3D);
+    }
+    render3D();
+  }
+
+  const cursorDot = document.getElementById('cursorDot'), cursorRing = document.getElementById('cursorRing'), cursorLabel = document.getElementById('cursorLabel');
+  if (isFinePointer && !prefersReducedMotion && cursorDot && cursorRing) {
+    document.body.classList.add('has-custom-cursor');
+    let mx = -100, my = -100, rx = -100, ry = -100;
+    window.addEventListener('mousemove', (e) => { mx = e.clientX; my = e.clientY; cursorDot.style.opacity = '1'; cursorRing.style.opacity = '1'; cursorDot.style.transform = `translate3d(${mx}px, ${my}px, 0)`; }, { passive: true });
+    window.addEventListener('mouseleave', () => { cursorDot.style.opacity = '0'; cursorRing.style.opacity = '0'; });
+    function animateCursor() { rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16; cursorRing.style.transform = `translate3d(${rx}px, ${ry}px, 0)`; requestAnimationFrame(animateCursor); }
+    requestAnimationFrame(animateCursor);
+    document.querySelectorAll('a, button, [role="button"], input, textarea, [data-cursor]').forEach((el) => {
+      el.addEventListener('mouseenter', () => { const label = el.dataset.cursor; if (label && cursorLabel) { cursorLabel.textContent = label; cursorRing.classList.add('has-label'); cursorRing.classList.remove('is-hovering'); } else cursorRing.classList.add('is-hovering'); });
+      el.addEventListener('mouseleave', () => { if (cursorLabel) cursorLabel.textContent = ''; cursorRing.classList.remove('has-label', 'is-hovering'); });
+    });
+  }
+
+  if (isFinePointer && !prefersReducedMotion) {
+    document.querySelectorAll('.magnetic').forEach((el) => {
+      const strength = Number(el.dataset.strength || 18);
+      el.addEventListener('mousemove', (e) => { const rect = el.getBoundingClientRect(); el.style.transform = `translate3d(${(((e.clientX - rect.left) / rect.width) - 0.5) * strength}px, ${(((e.clientY - rect.top) / rect.height) - 0.5) * strength}px, 0)`; });
+      el.addEventListener('mouseleave', () => { el.style.transform = 'translate3d(0, 0, 0)'; });
+    });
+    document.querySelectorAll('.spotlight-card').forEach((card) => {
+      const isTilt = card.classList.contains('tilt-card');
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect(), relX = e.clientX - rect.left, relY = e.clientY - rect.top;
+        card.style.setProperty('--mx', `${relX}px`); card.style.setProperty('--my', `${relY}px`);
+        if (isTilt) card.style.transform = `perspective(1000px) rotateX(${(-((relY / rect.height) - 0.5) * 8).toFixed(2)}deg) rotateY(${(((relX / rect.width) - 0.5) * 9).toFixed(2)}deg) translateY(-4px)`;
+      });
+      card.addEventListener('mouseleave', () => { if (isTilt) card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)'; });
+    });
+  }
+
+  const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789✦◈';
+  document.querySelectorAll('.scramble-link').forEach((link) => {
+    const original = link.dataset.text || link.textContent; let interval = null;
+    link.addEventListener('mouseenter', () => {
+      if (prefersReducedMotion) return;
+      let iter = 0; clearInterval(interval);
+      interval = setInterval(() => {
+        link.textContent = original.split('').map((ch, idx) => ch === ' ' ? ' ' : idx < iter ? original[idx] : SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)]).join('');
+        iter += 0.5; if (iter >= original.length) { clearInterval(interval); link.textContent = original; }
+      }, 28);
+    });
+  });
+
+  const siteHeader = document.getElementById('siteHeader'), scrollProgress = document.getElementById('scrollProgress');
+  const timelineWrap = document.getElementById('timelineWrap'), timelineBeam = document.getElementById('timelineBeam'), timelineCards = document.querySelectorAll('.timeline-card');
+  const navLinks = Array.from(document.querySelectorAll('.nav-desktop .nav-link')), sections = navLinks.map((l) => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+  function handleScroll() {
+    const y = window.scrollY;
+    if (siteHeader) siteHeader.classList.toggle('is-scrolled', y > 20);
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    if (scrollProgress && maxScroll > 0) scrollProgress.style.width = `${Math.min(100, (y / maxScroll) * 100)}%`;
+    let current = '';
+    for (const sec of sections) { if (sec.offsetTop <= y + 200) current = sec.id; }
+    navLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href').slice(1) === current));
+    if (timelineWrap && timelineBeam) {
+      const rect = timelineWrap.getBoundingClientRect(), vh = window.innerHeight;
+      const progress = Math.max(0, Math.min(1, (vh * 0.78 - rect.top) / (rect.height + vh * 0.25)));
+      timelineBeam.style.width = `${(progress * 100).toFixed(1)}%`;
+      timelineCards.forEach((card, i) => card.classList.toggle('is-lit', progress >= (i + 0.15) / timelineCards.length));
+    }
+  }
+  window.addEventListener('scroll', handleScroll, { passive: true });
+  handleScroll();
+
+  const menuToggle = document.getElementById('menuToggle'), mobileNav = document.getElementById('mobileNav');
+  if (menuToggle && mobileNav) {
+    menuToggle.addEventListener('click', () => { const open = menuToggle.getAttribute('aria-expanded') === 'true'; menuToggle.setAttribute('aria-expanded', String(!open)); mobileNav.hidden = open; });
+    mobileNav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => { menuToggle.setAttribute('aria-expanded', 'false'); mobileNav.hidden = true; }));
+  }
+
+  const reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !prefersReducedMotion) {
+    document.documentElement.classList.add('js-reveal');
+    const obs = new IntersectionObserver((entries, observer) => { entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } }); }, { threshold: 0.05, rootMargin: '0px 0px 40px 0px' });
+    reveals.forEach((el) => obs.observe(el));
+  } else reveals.forEach((el) => el.classList.add('is-visible'));
+
+  const CASE_STUDIES = {
+    vela: { category: 'WEB & 3D SHOWROOM · 2026', title: 'VELA Mobilya', subtitle: 'Mimari mobilya koleksiyonları için dokunsal, yüksek hızlı dijital showroom deneyimi.', image: 'assets/project-vela.svg', metrics: [{ val: '+186%', label: 'Online Sipariş' }, { val: '0.8 sn', label: 'Açılış Hızı' }, { val: '%44', label: 'Daha Az Terk' }], challenge: 'VELA showroom deneyimi çok güçlü bir markaydı ancak eski sitesi mobilde yavaştı ve ürün dokularını yansıtamıyordu.', solution: 'Akıcı mikro geçişler, tek ekranda doku seçici ve 3 tıklamalı sipariş akışıyla satışları hızlandırdık.', deliverables: ['3D Ürün Vitrini', 'Özel E-Ticaret', 'Mikro Animasyonlar', 'Teknik SEO'] },
+    luna: { category: 'MARKA & MOBİL MAĞAZA · 2026', title: 'Luna Botanica', subtitle: 'Organik cilt bakımında estetik ve dönüşümü buluşturan bütünsel marka deneyimi.', image: 'assets/project-luna.svg', metrics: [{ val: '3.2x', label: 'Sepet Dönüşümü' }, { val: '%61', label: 'Tekrar Sipariş' }, { val: '2.5 Hf', label: 'Teslim Süresi' }], challenge: 'Yoğun kozmetik pazarında markanın sade ve doğal kimliği sıradan temalar arasında kayboluyordu.', solution: '30 saniyelik interaktif rutin yönlendiricisi ve güçlü mobil vitrin tasarımıyla sepet oranını 3.2 katına çıkardık.', deliverables: ['Marka Kimliği', 'Mobil Öncelikli Mağaza', 'Rutin Akışı', 'Tasarım Sistemi'] },
+    mono: { category: 'DİJİTAL ÜRÜN & KİMLİK · 2025', title: 'Kafe Mono', subtitle: 'Nitelikli kahve ekipmanları ve taze kavrum abonelikleri için ultra hızlı dijital vitrin.', image: 'assets/project-mono.svg', metrics: [{ val: '0.6 sn', label: 'İlk Yükleme' }, { val: '+210%', label: 'Aylık Abonelik' }, { val: '99/100', label: 'Hız Skoru' }], challenge: 'Donanım satışı ile düzenli çekirdek aboneliği aynı ekranda kullanıcıların kafasını karıştırıyordu.', solution: 'İki akışı yalın ve akıcı bir 3 adımlı abonelik seçicisiyle ayırıp abonelik oranını 3 katına taşıdık.', deliverables: ['Görsel Kimlik', 'Abonelik Seçici', '60 FPS Arayüz', 'Performans'] }
+  };
+
+  const projectsGrid = document.getElementById('projectsGrid'), filterBtns = document.querySelectorAll('.filter-btn'), projectCards = document.querySelectorAll('.project-card');
+  filterBtns.forEach((btn) => btn.addEventListener('click', () => {
+    const f = btn.dataset.filter;
+    filterBtns.forEach((b) => { b.classList.toggle('is-active', b === btn); b.setAttribute('aria-selected', String(b === btn)); });
+    if (projectsGrid) projectsGrid.classList.toggle('is-filtered', f !== 'all');
+    projectCards.forEach((c) => c.classList.toggle('is-hidden', f !== 'all' && !(c.dataset.category || '').split(' ').includes(f)));
+  }));
+
+  const caseDrawer = document.getElementById('caseDrawer'), caseBackdrop = document.getElementById('caseDrawerBackdrop'), drawerClose = document.getElementById('drawerClose'), drawerInquiryBtn = document.getElementById('drawerInquiryBtn');
+  let activeDrawerProj = null;
+  function openDrawer(key) {
+    const d = CASE_STUDIES[key]; if (!d) return; activeDrawerProj = d;
+    document.getElementById('drawerCategory').textContent = d.category; document.getElementById('drawerTitle').textContent = d.title; document.getElementById('drawerSubtitle').textContent = d.subtitle;
+    const img = document.getElementById('drawerImage'); img.src = d.image; img.alt = d.title;
+    document.getElementById('drawerChallenge').textContent = d.challenge; document.getElementById('drawerSolution').textContent = d.solution;
+    document.getElementById('drawerMetrics').innerHTML = d.metrics.map((m) => `<div class="drawer-kpi"><strong>${m.val}</strong><span>${m.label}</span></div>`).join('');
+    document.getElementById('drawerDeliverables').innerHTML = d.deliverables.map((x) => `<span>${x}</span>`).join('');
+    caseBackdrop.hidden = false; caseDrawer.hidden = false; document.body.classList.add('drawer-open');
+    requestAnimationFrame(() => { caseBackdrop.classList.add('is-open'); caseDrawer.classList.add('is-open'); });
+  }
+  function closeDrawer() {
+    if (!caseDrawer || caseDrawer.hidden) return;
+    caseBackdrop.classList.remove('is-open'); caseDrawer.classList.remove('is-open'); document.body.classList.remove('drawer-open');
+    setTimeout(() => { caseBackdrop.hidden = true; caseDrawer.hidden = true; }, 360);
+  }
+  projectCards.forEach((card) => { card.addEventListener('click', () => openDrawer(card.dataset.project)); card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrawer(card.dataset.project); } }); });
+  if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
+  if (caseBackdrop) caseBackdrop.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+  const SERVICES = {
+    web: { label: 'Web & İnteraktif Kodlama', min: 42000, max: 58000, weeks: 2.5, del: ['Özel tasarım + 60 FPS akıcı animasyon altyapısı', 'Mobil & masaüstü tam uyumlu temiz kod teslimi'] },
+    motion3d: { label: '3D Sahne & Hareket Paketi', min: 24000, max: 36000, weeks: 1.5, del: ['İnteraktif 3D Canvas / WebGL sahnesi', 'Özel parçacık, tilt ve sinematik geçişler'] },
+    brand: { label: 'Marka Kimliği', min: 28000, max: 40000, weeks: 1.5, del: ['Logo sistemi, renk & tipografi kılavuzu', 'Sosyal medya ve sunum tasarım şablonları'] },
+    ecommerce: { label: 'E-Ticaret Mağazası', min: 54000, max: 76000, weeks: 3.5, del: ['Dönüşüm odaklı ürün vitrini ve sepet akışı', 'Ödeme & kargo altyapı entegrasyonu'] },
+    product: { label: 'UI/UX Ürün Arayüzü', min: 46000, max: 66000, weeks: 3, del: ['İnteraktif prototip & Design System', 'Geliştiriciye hazır komponent kütüphanesi'] },
+    seo: { label: 'Hız & SEO Optimizasyonu', min: 14000, max: 20000, weeks: 0.5, del: ['Teknik SEO, performans ve dönüşüm analitiği'] }
+  };
+  const SCALES = { starter: { label: 'Başlangıç', mult: 0.82, wMult: 0.8 }, growth: { label: 'Büyüme Paketi', mult: 1.0, wMult: 1.0 }, enterprise: { label: 'Özel Kurumsal', mult: 1.38, wMult: 1.35 } };
+  const PACES = { standard: { label: 'Standart', mult: 1.0, wMult: 1.0 }, fast: { label: 'Turbo', mult: 1.18, wMult: 0.72 } };
+  const estState = { services: new Set(['web']), scale: 'growth', pace: 'standard' };
+  let displayedMin = 42000, displayedMax = 58000, priceAnimId = null;
+  const formatTRY = (n) => '₺' + (Math.round(n / 1000) * 1000).toLocaleString('tr-TR');
+
+  function calcEstimate() {
+    const keys = Array.from(estState.services), sc = SCALES[estState.scale], pa = PACES[estState.pace];
+    let min = 0, max = 0, weeks = 0, del = [];
+    keys.forEach((k) => { min += SERVICES[k].min; max += SERVICES[k].max; weeks += SERVICES[k].weeks; del.push(...SERVICES[k].del); });
+    const bundle = keys.length >= 3 ? 0.9 : keys.length === 2 ? 0.94 : 1.0, fMin = min * sc.mult * pa.mult * bundle, fMax = max * sc.mult * pa.mult * bundle;
+    const effW = Math.max(1.5, weeks * (keys.length > 1 ? 0.82 : 1) * sc.wMult * pa.wMult), wMin = Math.max(1, Math.floor(effW)), wMax = Math.max(wMin + 1, Math.ceil(effW + 0.8));
+    return { count: keys.length, labels: keys.map((k) => SERVICES[k].label), fMin, fMax, priceText: `${formatTRY(fMin)} – ${formatTRY(fMax)}`, timeText: `${wMin} – ${wMax} Hafta`, scaleLabel: sc.label, paceLabel: pa.label, del: del.slice(0, 6) };
+  }
+
+  function syncEstimator() {
+    document.querySelectorAll('#serviceOptions .option-tile').forEach((tile) => { const sel = estState.services.has(tile.dataset.service); tile.classList.toggle('is-selected', sel); tile.setAttribute('aria-pressed', String(sel)); });
+    document.querySelectorAll('#scaleOptions .seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.scale === estState.scale));
+    document.querySelectorAll('#paceOptions .seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.pace === estState.pace));
+    const res = calcEstimate();
+    document.getElementById('summaryServiceCount').textContent = `${res.count} modül`;
+    document.getElementById('summaryTimeline').textContent = res.timeText;
+    document.getElementById('summaryScaleLabel').textContent = res.scaleLabel;
+    document.getElementById('deliverablesList').innerHTML = res.del.map((item) => `<li>${item}</li>`).join('');
+    cancelAnimationFrame(priceAnimId);
+    const startMin = displayedMin, startMax = displayedMax, startTime = performance.now(), priceEl = document.getElementById('summaryPrice');
+    function tick(now) {
+      const t = Math.min(1, (now - startTime) / 360), eased = 1 - Math.pow(1 - t, 3);
+      displayedMin = startMin + (res.fMin - startMin) * eased; displayedMax = startMax + (res.fMax - startMax) * eased;
+      priceEl.textContent = `${formatTRY(displayedMin)} – ${formatTRY(displayedMax)}`;
+      if (t < 1) priceAnimId = requestAnimationFrame(tick);
+    }
+    priceAnimId = requestAnimationFrame(tick);
+  }
+
+  document.querySelectorAll('#serviceOptions .option-tile').forEach((tile) => tile.addEventListener('click', () => { const k = tile.dataset.service; if (estState.services.has(k)) { if (estState.services.size === 1) { showToast('En az bir modül seçili kalmalıdır.'); return; } estState.services.delete(k); } else estState.services.add(k); syncEstimator(); }));
+  document.querySelectorAll('#scaleOptions .seg-btn').forEach((b) => b.addEventListener('click', () => { estState.scale = b.dataset.scale; syncEstimator(); }));
+  document.querySelectorAll('#paceOptions .seg-btn').forEach((b) => b.addEventListener('click', () => { estState.pace = b.dataset.pace; syncEstimator(); }));
+  document.querySelectorAll('[data-add-service]').forEach((btn) => btn.addEventListener('click', () => { const k = btn.dataset.addService; if (SERVICES[k]) { estState.services.add(k); syncEstimator(); document.getElementById('hesaplayici').scrollIntoView({ behavior: 'smooth' }); showToast(`${SERVICES[k].label} eklendi ✦`); } }));
+  syncEstimator();
+
+  const attachedScope = document.getElementById('attachedScope'), attachedScopeText = document.getElementById('attachedScopeText'), contactForm = document.getElementById('contactForm'), formSuccess = document.getElementById('formSuccess');
+  let attachedText = '';
+  function attachScope(txt) { attachedText = txt; attachedScopeText.textContent = txt; attachedScope.hidden = false; contactForm.hidden = false; formSuccess.hidden = true; }
+  document.getElementById('applyEstimateBtn').addEventListener('click', () => { const r = calcEstimate(); attachScope(`${r.labels.join(' + ')} · ${r.scaleLabel} (${r.paceLabel}) · ${r.priceText} (${r.timeText})`); document.getElementById('iletisim').scrollIntoView({ behavior: 'smooth' }); showToast('Planın forma aktarıldı ✦'); });
+  if (drawerInquiryBtn) drawerInquiryBtn.addEventListener('click', () => { if (activeDrawerProj) attachScope(`${activeDrawerProj.title} benzeri interaktif proje`); closeDrawer(); document.getElementById('iletisim').scrollIntoView({ behavior: 'smooth' }); });
+  document.getElementById('removeScopeBtn').addEventListener('click', () => { attachedText = ''; attachedScope.hidden = true; });
+  document.getElementById('copyEmailBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText('merhaba@korastudio.co'); } catch {} showToast('E-posta kopyalandı: merhaba@korastudio.co'); });
+  contactForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nameIn = document.getElementById('clientName'), emailIn = document.getElementById('clientEmail');
+    document.getElementById('nameError').textContent = ''; document.getElementById('emailError').textContent = '';
+    nameIn.classList.remove('has-error'); emailIn.classList.remove('has-error');
+    let ok = true;
+    if (nameIn.value.trim().length < 2) { nameIn.classList.add('has-error'); document.getElementById('nameError').textContent = 'Lütfen adınızı yazın.'; ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailIn.value.trim())) { emailIn.classList.add('has-error'); document.getElementById('emailError').textContent = 'Geçerli bir e-posta girin.'; ok = false; }
+    if (!ok) return;
+    document.getElementById('successSummary').textContent = `Teşekkürler ${nameIn.value.trim().split(/\s+/)[0]}!${attachedText ? ' Seçtiğin planı not aldık;' : ''} 24 saat içinde ${emailIn.value.trim()} adresine dönüş yapacağız.`;
+    contactForm.hidden = true; attachedScope.hidden = true; formSuccess.hidden = false;
+    const rect = formSuccess.getBoundingClientRect();
+    spawnSparkBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 54);
+    spawnShockwave(rect.left + rect.width / 2, rect.top + rect.height / 2, 320);
+    showToast('Talebin başarıyla gönderildi ✦');
+  });
+  document.getElementById('resetFormBtn').addEventListener('click', () => { contactForm.reset(); attachedText = ''; attachedScope.hidden = true; formSuccess.hidden = true; contactForm.hidden = false; });
+})();

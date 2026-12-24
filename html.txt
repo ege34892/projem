@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="solar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KORA° — Yeni Nesil Dijital Deneyim &amp; Hareket Stüdyosu</title>
+  <meta name="description" content="KORA°: 3D etkileşim, üst seviye animasyonlar ve yüksek dönüşümlü dijital ürünler tasarlayan yeni nesil kreatif stüdyo." />
+  <meta name="theme-color" content="#07070B" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%230B0B11'/%3E%3Cpath d='M11 25V11h3.2v6.1L20.4 11h4.1l-6.6 6.6L25 25h-4.2l-5.3-5.6-1.3 1.3V25H11z' fill='%23FFFFFF'/%3E%3Ccircle cx='25' cy='11' r='3' fill='%23FF4D2D'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader-inner">
+      <div class="preloader-brand">KORA<span>°</span></div>
+      <div class="preloader-counter" id="preloaderCounter">00</div>
+      <div class="preloader-bar-track">
+        <div class="preloader-bar-fill" id="preloaderBar"></div>
+      </div>
+      <div class="preloader-tagline">DİJİTAL DENEYİM BAŞLATILIYOR</div>
+    </div>
+  </div>
+
+  <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
+  <div class="aurora-blobs" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true">
+    <span class="cursor-label" id="cursorLabel"></span>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#top" class="brand magnetic" data-strength="16" aria-label="KORA Ana Sayfa">
+        <span class="brand-badge">
+          <svg width="26" height="26" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)" />
+            <path d="M11 25V11h3.2v6.1L20.4 11h4.1l-6.6 6.6L25 25h-4.2l-5.3-5.6-1.3 1.3V25H11z" fill="#FFFFFF" />
+            <circle cx="25" cy="11" r="2.8" fill="var(--accent)" />
+          </svg>
+        </span>
+        <span class="brand-word">KORA<span class="accent-dot">°</span></span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Ana menü">
+        <a href="#projeler" class="nav-link scramble-link" data-text="Projeler">Projeler</a>
+        <a href="#yetenekler" class="nav-link scramble-link" data-text="Yetenekler">Yetenekler</a>
+        <a href="#hesaplayici" class="nav-link scramble-link" data-text="Hesaplayıcı">Hesaplayıcı</a>
+        <a href="#surec" class="nav-link scramble-link" data-text="Süreç">Süreç</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="theme-switcher" role="group" aria-label="Canlı renk teması değiştir">
+          <button type="button" class="theme-dot is-active" data-set-theme="solar" title="Solar Ateş Teması" aria-label="Solar Ateş Teması"></button>
+          <button type="button" class="theme-dot" data-set-theme="cyber" title="Cyber Mor-Mavi Teması" aria-label="Cyber Mor-Mavi Teması"></button>
+          <button type="button" class="theme-dot" data-set-theme="emerald" title="Neon Zümrüt Teması" aria-label="Neon Zümrüt Teması"></button>
+        </div>
+
+        <a href="#iletisim" class="btn btn-glow btn-sm magnetic" data-strength="20">
+          <span>Proje Başlat</span>
+          <span class="btn-arrow">↗</span>
+        </a>
+
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menüyü aç" aria-expanded="false" aria-controls="mobileNav">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav" id="mobileNav" hidden>
+      <div class="container mobile-nav-inner">
+        <a href="#projeler" class="mobile-nav-link">Projeler</a>
+        <a href="#yetenekler" class="mobile-nav-link">Yetenekler</a>
+        <a href="#hesaplayici" class="mobile-nav-link">Hesaplayıcı</a>
+        <a href="#surec" class="mobile-nav-link">Süreç</a>
+        <a href="#iletisim" class="btn btn-glow btn-block">Proje Başlat ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-pill reveal-hero">
+            <span class="pulse-ring"></span>
+            <span>Yeni Nesil İnteraktif Tasarım Stüdyosu</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span class="line-mask"><span class="line-inner">SIRADANLIĞI</span></span>
+            <span class="line-mask"><span class="line-inner gradient-text">KIRAN DİJİTAL</span></span>
+            <span class="line-mask"><span class="line-inner">DENEYİMLER<span class="accent-dot">.</span></span></span>
+          </h1>
+
+          <p class="hero-lead reveal-hero">
+            Sadece bakılan değil, <strong>hissedilen</strong> web siteleri üretiyoruz. Akıcı 3D etkileşimler, sinematik animasyonlar ve yüksek dönüşüm mimarisiyle markanı rakiplerinden ışık yılı öteye taşı.
+          </p>
+
+          <div class="hero-actions reveal-hero">
+            <a href="#hesaplayici" class="btn btn-glow btn-lg magnetic" data-strength="24">
+              <span>Projeni Canlı Planla</span>
+              <span class="btn-arrow">→</span>
+            </a>
+            <a href="#projeler" class="btn btn-glass btn-lg magnetic" data-strength="18">
+              <span>Vitrini Keşfet</span>
+            </a>
+          </div>
+
+          <div class="hero-stats reveal-hero">
+            <div class="stat-pill">
+              <strong class="counter" data-target="64" data-suffix="+">0+</strong>
+              <span>Ödüllü Proje</span>
+            </div>
+            <div class="stat-pill">
+              <strong class="counter" data-target="186" data-prefix="+" data-suffix="%">+0%</strong>
+              <span>Ortalama Dönüşüm</span>
+            </div>
+            <div class="stat-pill">
+              <strong class="counter" data-target="60" data-suffix=" FPS">0 FPS</strong>
+              <span>Akıcı Performans</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stage reveal-hero" id="heroStage">
+          <div class="stage-frame spotlight-card" data-cursor="ÇEVİR ✦">
+            <div class="stage-hud-top">
+              <span class="hud-chip"><span class="hud-dot"></span> CANLI 3D MOTOR</span>
+              <span class="hud-coords" id="hudCoords">X: 0.00 · Y: 0.00</span>
+            </div>
+
+            <canvas id="hero3dCanvas" class="hero-3d-canvas" aria-label="Fare ile döndürülebilen interaktif 3D geometrik heykel"></canvas>
+
+            <div class="stage-hud-bottom">
+              <div class="morph-controls" role="group" aria-label="3D Şekil Değiştirici">
+                <button type="button" class="morph-btn is-active" data-shape="sphere">Küre</button>
+                <button type="button" class="morph-btn" data-shape="torus">Torus</button>
+                <button type="button" class="morph-btn" data-shape="helix">Sarmal</button>
+                <button type="button" class="morph-btn" data-shape="wave">Dalga</button>
+              </div>
+              <span class="stage-hint">Fareyi gezdir veya tıkla ✦</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="marquee-band" aria-hidden="true">
+      <div class="marquee-track" id="marqueeTrack">
+        <div class="marquee-content">
+          <span>3D ETKİLEŞİM</span><span class="m-star">✦</span>
+          <span class="m-outline">SİNEMATİK ANİMASYON</span><span class="m-star">✦</span>
+          <span>MARKA KİMLİĞİ</span><span class="m-star">✦</span>
+          <span class="m-outline">YÜKSEK DÖNÜŞÜM</span><span class="m-star">✦</span>
+          <span>MİKRO HAREKET</span><span class="m-star">✦</span>
+          <span class="m-outline">ÖZEL WEB MİMARİSİ</span><span class="m-star">✦</span>
+        </div>
+        <div class="marquee-content" aria-hidden="true">
+          <span>3D ETKİLEŞİM</span><span class="m-star">✦</span>
+          <span class="m-outline">SİNEMATİK ANİMASYON</span><span class="m-star">✦</span>
+          <span>MARKA KİMLİĞİ</span><span class="m-star">✦</span>
+          <span class="m-outline">YÜKSEK DÖNÜŞÜM</span><span class="m-star">✦</span>
+          <span>MİKRO HAREKET</span><span class="m-star">✦</span>
+          <span class="m-outline">ÖZEL WEB MİMARİSİ</span><span class="m-star">✦</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="projeler">
+      <div class="container">
+        <div class="section-head section-head-split reveal">
+          <div>
+            <span class="section-eyebrow">01 // SEÇİLİ VİTRİN</span>
+            <h2 class="section-title">İlk saniyede <span class="gradient-text">etkileyen</span><br />canlı projeler.</h2>
+          </div>
+
+          <div class="filter-bar" role="tablist" aria-label="Proje filtresi">
+            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">Tümü</button>
+            <button type="button" class="filter-btn" data-filter="web" role="tab" aria-selected="false">Web &amp; 3D</button>
+            <button type="button" class="filter-btn" data-filter="brand" role="tab" aria-selected="false">Marka</button>
+            <button type="button" class="filter-btn" data-filter="ecommerce" role="tab" aria-selected="false">E-Ticaret</button>
+          </div>
+        </div>
+
+        <div class="projects-grid" id="projectsGrid">
+          <article class="project-card project-featured tilt-card spotlight-card reveal" data-category="web ecommerce" data-project="vela" data-cursor="İNCELE ↗" tabindex="0" role="button">
+            <div class="project-media">
+              <img src="assets/project-vela.svg" alt="VELA Mobilya dijital showroom arayüzü" loading="lazy" />
+              <div class="project-shine"></div>
+              <span class="project-badge-live">Vaka Analizi ↗</span>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span class="tag-accent">Web &amp; 3D Showroom</span>
+                <span>2026</span>
+              </div>
+              <div class="project-bottom">
+                <div>
+                  <h3>VELA Mobilya</h3>
+                  <p>Mimari koleksiyonları dokunsal doku seçici ve ultra hızlı geçişlerle dijital galeriye dönüştüren yeni nesil e-ticaret deneyimi.</p>
+                </div>
+                <div class="project-metric">
+                  <strong>+186%</strong>
+                  <span>Online Sipariş</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="project-card tilt-card spotlight-card reveal" data-category="brand ecommerce" data-project="luna" data-cursor="İNCELE ↗" tabindex="0" role="button">
+            <div class="project-media">
+              <img src="assets/project-luna.svg" alt="Luna Botanica marka ve mobil mağaza sunumu" loading="lazy" />
+              <div class="project-shine"></div>
+              <span class="project-badge-live">Vaka Analizi ↗</span>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span class="tag-accent">Marka &amp; Mobil Deneyim</span>
+                <span>2026</span>
+              </div>
+              <div class="project-bottom">
+                <div>
+                  <h3>Luna Botanica</h3>
+                  <p>Organik lüksü interaktif rutin yönlendiricisi ve akıcı mobil alışveriş mimarisiyle birleştiren bütünsel kimlik.</p>
+                </div>
+                <div class="project-metric">
+                  <strong>3.2x</strong>
+                  <span>Sepet Dönüşümü</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="project-card tilt-card spotlight-card reveal" data-category="web brand" data-project="mono" data-cursor="İNCELE ↗" tabindex="0" role="button">
+            <div class="project-media">
+              <img src="assets/project-mono.svg" alt="Kafe Mono endüstriyel tasarım ve abonelik arayüzü" loading="lazy" />
+              <div class="project-shine"></div>
+              <span class="project-badge-live">Vaka Analizi ↗</span>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span class="tag-accent">Dijital Ürün &amp; Kimlik</span>
+                <span>2025</span>
+              </div>
+              <div class="project-bottom">
+                <div>
+                  <h3>Kafe Mono</h3>
+                  <p>Endüstriyel minimalizm ve 3 adımlı akıllı kahve aboneliği akışıyla milisaniyelik tepki süresi sunan ürün vitrini.</p>
+                </div>
+                <div class="project-metric">
+                  <strong>0.6 sn</strong>
+                  <span>Açılış Hızı</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="yetenekler">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">02 // YETENEKLERİMİZ</span>
+          <h2 class="section-title">Tasarım, hareket ve mühendislik<br /><span class="gradient-text">tek çatı altında.</span></h2>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide tilt-card spotlight-card reveal">
+            <div class="bento-icon">◈</div>
+            <span class="bento-num">01</span>
+            <h3>İnteraktif Web &amp; 3D Deneyimler</h3>
+            <p>Fare hareketine tepki veren sahneler, akıcı kaydırma hikayeleri ve 60 FPS performansla ziyaretçiyi ekrana kilitleyen özel web siteleri.</p>
+            <div class="bento-tags">
+              <span>Canvas &amp; WebGL</span><span>Mikro Animasyon</span><span>Mobil Kusursuzluk</span>
+            </div>
+            <button type="button" class="bento-link" data-add-service="web">Planlayıcıya ekle →</button>
+          </article>
+
+          <article class="bento-card tilt-card spotlight-card reveal">
+            <div class="bento-icon">✦</div>
+            <span class="bento-num">02</span>
+            <h3>Cesur Marka Kimliği</h3>
+            <p>Rakiplerin arasından tek bakışta sıyrılan logo sistemleri, hareketli tipografi kuralları ve bütünsel görsel dünyalar.</p>
+            <div class="bento-tags"><span>Logo Sistemi</span><span>Brandbook</span></div>
+            <button type="button" class="bento-link" data-add-service="brand">Planlayıcıya ekle →</button>
+          </article>
+
+          <article class="bento-card tilt-card spotlight-card reveal">
+            <div class="bento-icon">⚡</div>
+            <span class="bento-num">03</span>
+            <h3>Dönüşüm Odaklı E-Ticaret</h3>
+            <p>Sürtünmesiz sepet akışı, akıllı ürün vitrinleri ve hız optimizasyonuyla satışları katlayan yeni nesil mağazalar.</p>
+            <div class="bento-tags"><span>Hızlı Ödeme</span><span>Özel Vitrin</span></div>
+            <button type="button" class="bento-link" data-add-service="ecommerce">Planlayıcıya ekle →</button>
+          </article>
+
+          <article class="bento-card bento-wide tilt-card spotlight-card reveal">
+            <div class="bento-icon">◎</div>
+            <span class="bento-num">04</span>
+            <h3>Dijital Ürün &amp; UI/UX Sistemleri</h3>
+            <p>SaaS platformları, mobil uygulamalar ve yönetim panelleri için tutarlı, yüksek hızlı ve kullanıcıyı yormayan arayüz mimarisi.</p>
+            <div class="bento-tags">
+              <span>Design System</span><span>İnteraktif Prototip</span><span>Kullanıcı Akışı</span>
+            </div>
+            <button type="button" class="bento-link" data-add-service="product">Planlayıcıya ekle →</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="hesaplayici">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">03 // CANLI PROJE HESAPLAYICI</span>
+          <h2 class="section-title">Kapsamını seç, <span class="gradient-text">anlık teklifini</span><br />saniyeler içinde oluştur.</h2>
+        </div>
+
+        <div class="estimator-grid reveal">
+          <div class="estimator-left">
+            <div class="glass-panel spotlight-card">
+              <div class="panel-head">
+                <span class="step-pill">01</span>
+                <h3>Hangi modülleri ekleyelim?</h3>
+              </div>
+              <div class="option-grid" id="serviceOptions">
+                <button type="button" class="option-tile is-selected" data-service="web" aria-pressed="true">
+                  <div class="tile-top">
+                    <span class="tile-title">Web &amp; İnteraktif Kodlama</span>
+                    <span class="tile-check">✓</span>
+                  </div>
+                  <span class="tile-desc">Özel tasarım, 60fps animasyonlar, mobil uyum</span>
+                </button>
+
+                <button type="button" class="option-tile" data-service="motion3d" aria-pressed="false">
+                  <div class="tile-top">
+                    <span class="tile-title">3D Sahne &amp; Hareket Paketi</span>
+                    <span class="tile-check">✓</span>
+                  </div>
+                  <span class="tile-desc">İnteraktif 3D objeler, özel parçacık &amp; geçişler</span>
+                </button>
+
+                <button type="button" class="option-tile" data-service="brand" aria-pressed="false">
+                  <div class="tile-top">
+                    <span class="tile-title">Marka Kimliği</span>
+                    <span class="tile-check">✓</span>
+                  </div>
+                  <span class="tile-desc">Logo, renk dili, tipografi ve sunum rehberi</span>
+                </button>
+
+                <button type="button" class="option-tile" data-service="ecommerce" aria-pressed="false">
+                  <div class="tile-top">
+                    <span class="tile-title">E-Ticaret Mağazası</span>
+                    <span class="tile-check">✓</span>
+                  </div>
+                  <span class="tile-desc">Özel ürün sayfaları, sepet ve ödeme akışı</span>
+                </button>
+
+                <button type="button" class="option-tile" data-service="product" aria-pressed="false">
+                  <div class="tile-top">
+                    <span class="tile-title">UI/UX Ürün Arayüzü</span>
+                    <span class="tile-check">✓</span>
+                  </div>
+                  <span class="tile-desc">Uygulama prototipi ve ölçeklenebilir tasarım sistemi</span>
+                </button>
+
+                <button type="button" class="option-tile" data-service="seo" aria-pressed="false">
+                  <div class="tile-top">
+                    <span class="tile-title">Hız &amp; SEO Optimizasyonu</span>
+                    <span class="tile-check">✓</span>
+                  </div>
+                  <span class="tile-desc">Arama motoru kurulumu ve dönüşüm analitiği</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="estimator-row">
+              <div class="glass-panel spotlight-card">
+                <div class="panel-head">
+                  <span class="step-pill">02</span>
+                  <h3>Proje ölçeği</h3>
+                </div>
+                <div class="seg-group" id="scaleOptions" role="radiogroup">
+                  <button type="button" class="seg-btn" data-scale="starter"><strong>Başlangıç</strong><span>Yalın</span></button>
+                  <button type="button" class="seg-btn is-active" data-scale="growth"><strong>Büyüme</strong><span>Popüler</span></button>
+                  <button type="button" class="seg-btn" data-scale="enterprise"><strong>Kurumsal</strong><span>Tam Özel</span></button>
+                </div>
+              </div>
+
+              <div class="glass-panel spotlight-card">
+                <div class="panel-head">
+                  <span class="step-pill">03</span>
+                  <h3>Teslim temposu</h3>
+                </div>
+                <div class="seg-group seg-two" id="paceOptions" role="radiogroup">
+                  <button type="button" class="seg-btn is-active" data-pace="standard"><strong>Standart</strong><span>Dengeli</span></button>
+                  <button type="button" class="seg-btn" data-pace="fast"><strong>Turbo</strong><span>Öncelikli</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="holo-summary spotlight-card" aria-live="polite">
+            <div class="holo-border-glow" aria-hidden="true"></div>
+            <div class="holo-top">
+              <span class="holo-eyebrow">CANLI PROJE ÖZETİ</span>
+              <span class="holo-pill" id="summaryServiceCount">1 modül</span>
+            </div>
+
+            <div class="holo-price-box">
+              <span class="holo-label">Tahmini Yatırım Aralığı</span>
+              <div class="holo-price" id="summaryPrice">₺42.000 – ₺58.000</div>
+              <span class="holo-note">20 dakikalık keşif görüşmesi sonrası sabit fiyat garantisi.</span>
+            </div>
+
+            <div class="holo-meta">
+              <div>
+                <span class="holo-label">Tahmini Teslim</span>
+                <strong id="summaryTimeline">2 – 3 Hafta</strong>
+              </div>
+              <div>
+                <span class="holo-label">Seviye</span>
+                <strong id="summaryScaleLabel">Büyüme Paketi</strong>
+              </div>
+            </div>
+
+            <div class="holo-deliverables">
+              <span class="holo-label">Dahil Olan Çıktılar</span>
+              <ul id="deliverablesList">
+                <li>Özel tasarım + 60 FPS akıcı animasyon altyapısı</li>
+                <li>Mobil &amp; masaüstü tam uyumlu temiz kod teslimi</li>
+              </ul>
+            </div>
+
+            <button type="button" class="btn btn-glow btn-block btn-lg magnetic" data-strength="18" id="applyEstimateBtn">
+              <span>Bu Planı Forma Aktar</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="surec">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">04 // ÇALIŞMA RİTMİMİZ</span>
+          <h2 class="section-title">Fikirden yayına <span class="gradient-text">üç hızlandırılmış</span> adım.</h2>
+        </div>
+
+        <div class="timeline-wrap" id="timelineWrap">
+          <div class="timeline-rail" aria-hidden="true">
+            <div class="timeline-beam" id="timelineBeam"></div>
+          </div>
+
+          <div class="timeline-steps">
+            <article class="timeline-card spotlight-card reveal">
+              <div class="timeline-node">01</div>
+              <span class="timeline-time">GÜN 1 — 3</span>
+              <h3>Strateji &amp; Görsel Yön</h3>
+              <p>Hedef kitleni ve rakiplerini analiz edip markana özel renk, tipografi ve hareket dilinin interaktif konseptini oluşturuyoruz.</p>
+            </article>
+
+            <article class="timeline-card spotlight-card reveal">
+              <div class="timeline-node">02</div>
+              <span class="timeline-time">HAFTA 1 — 2</span>
+              <h3>3D, Hareket &amp; Kodlama</h3>
+              <p>Onayladığın tasarımı 60 FPS animasyonlar, mikro etkileşimler ve yüksek hızlı modern mimariyle canlı link üzerinde hayata geçiriyoruz.</p>
+            </article>
+
+            <article class="timeline-card spotlight-card reveal">
+              <div class="timeline-node">03</div>
+              <span class="timeline-time">HAFTA 3</span>
+              <h3>Lansman &amp; Büyüme</h3>
+              <p>Performans, SEO ve cihaz testlerini tamamlayıp projeni yayına alıyor; 30 gün boyunca lansman sonrası destek veriyoruz.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-contact" id="iletisim">
+      <div class="container contact-grid">
+        <div class="contact-copy reveal">
+          <span class="section-eyebrow">05 // BAŞLAYALIM</span>
+          <h2 class="contact-title">Aklındaki projeyi<br /><span class="gradient-text">unutulmaz</span> yapalım.</h2>
+          <p class="contact-lead">Kısaca hedefini yaz — 24 saat içinde sana özel hareketli konsept önerisi ve net takvimle dönüş yapalım.</p>
+
+          <button type="button" class="email-copy-card spotlight-card magnetic" data-strength="14" id="copyEmailBtn" data-email="merhaba@korastudio.co">
+            <span class="email-caption">DOĞRUDAN E-POSTA (KOPYALAMAK İÇİN TIKLA)</span>
+            <span class="email-value">merhaba@korastudio.co <span>⧉</span></span>
+          </button>
+
+          <div class="contact-badges">
+            <span>● 24 Saat İçinde Yanıt</span>
+            <span>● İstanbul / Remote</span>
+          </div>
+        </div>
+
+        <div class="contact-form-wrap glass-panel spotlight-card reveal">
+          <div class="attached-scope" id="attachedScope" hidden>
+            <div>
+              <span class="attached-label">SEÇİLEN PLAN EKLENDİ</span>
+              <p id="attachedScopeText"></p>
+            </div>
+            <button type="button" class="attached-close" id="removeScopeBtn" aria-label="Planı kaldır">×</button>
+          </div>
+
+          <form class="contact-form" id="contactForm" novalidate>
+            <div class="field">
+              <label for="clientName">Adınız Soyadınız</label>
+              <input type="text" id="clientName" placeholder="Örn. Deniz Yılmaz" required autocomplete="name" />
+              <span class="field-error" id="nameError"></span>
+            </div>
+
+            <div class="field">
+              <label for="clientEmail">E-posta Adresiniz</label>
+              <input type="email" id="clientEmail" placeholder="deniz@markaniz.com" required autocomplete="email" />
+              <span class="field-error" id="emailError"></span>
+            </div>
+
+            <div class="field">
+              <label for="clientMessage">Projenizden Kısaca Bahsedin</label>
+              <textarea id="clientMessage" rows="3" placeholder="Nasıl bir etki yaratmak istiyorsun?"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-glow btn-block btn-lg magnetic" data-strength="16">
+              <span>Ücretsiz Konsept &amp; Teklif İste</span>
+              <span class="btn-arrow">✦</span>
+            </button>
+          </form>
+
+          <div class="form-success" id="formSuccess" hidden>
+            <div class="success-ring">✓</div>
+            <h3>Harika! Talebin ulaştı.</h3>
+            <p id="successSummary"></p>
+            <button type="button" class="btn btn-glass" id="resetFormBtn">Yeni mesaj gönder</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="brand-word">KORA<span class="accent-dot">°</span></span>
+        <span class="footer-note">Sıradanlığı kıran dijital deneyimler.</span>
+      </div>
+      <div class="footer-right">
+        <span>© 2026 KORA Studio</span>
+        <a href="#top" class="top-link">Yukarı çık ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="drawer-backdrop" id="caseDrawerBackdrop" hidden></div>
+  <aside class="case-drawer" id="caseDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer-head">
+      <span class="drawer-cat" id="drawerCategory">VAKA ANALİZİ</span>
+      <button type="button" class="drawer-close" id="drawerClose" aria-label="Kapat">✕</button>
+    </div>
+    <div class="drawer-body">
+      <h2 id="drawerTitle">Proje</h2>
+      <p class="drawer-sub" id="drawerSubtitle"></p>
+      <div class="drawer-img-wrap">
+        <img id="drawerImage" src="" alt="" />
+      </div>
+      <div class="drawer-kpis" id="drawerMetrics"></div>
+      <div class="drawer-block">
+        <h4>ZORLUK</h4>
+        <p id="drawerChallenge"></p>
+      </div>
+      <div class="drawer-block">
+        <h4>KORA YAKLAŞIMI</h4>
+        <p id="drawerSolution"></p>
+      </div>
+      <div class="drawer-block">
+        <h4>TESLİMATLAR</h4>
+        <div class="drawer-tags" id="drawerDeliverables"></div>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button type="button" class="btn btn-glow btn-block btn-lg" id="drawerInquiryBtn">
+        <span>Buna Benzer Bir Proje Başlat</span>
+        <span class="btn-arrow">→</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>
